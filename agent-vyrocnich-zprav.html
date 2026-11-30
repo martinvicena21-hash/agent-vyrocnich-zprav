@@ -1,0 +1,1102 @@
+<title>Agent výročních zpráv</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: ledger-style workbench. Left rail = input + agent pipeline, right = tabbed memorandum. */
+:root{
+  --bg:#EEF2F0; --surface:#FFFFFF; --surface-2:#F6F8F7; --ink:#14201C; --muted:#5A6762; --line:#D6DEDA;
+  --accent:#1D5C4A; --accent-ink:#FFFFFF; --accent-soft:#DDEBE5; --mark:#F6E7A6;
+  --good:#1F7A4D; --good-soft:#DFF1E6; --warn:#9A6514; --warn-soft:#F8ECD3; --bad:#B3372E; --bad-soft:#F8E0DD;
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1412; --surface:#151D1A; --surface-2:#1A2420; --ink:#E3EAE7; --muted:#93A29C; --line:#28342F;
+  --accent:#6FC3A3; --accent-ink:#0E1412; --accent-soft:#1C2E28; --mark:#5B4C17;
+  --good:#5CC48D; --good-soft:#173126; --warn:#E3B05A; --warn-soft:#352A14; --bad:#EE7A70; --bad-soft:#3A1D1A;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1412; --surface:#151D1A; --surface-2:#1A2420; --ink:#E3EAE7; --muted:#93A29C; --line:#28342F;
+  --accent:#6FC3A3; --accent-ink:#0E1412; --accent-soft:#1C2E28; --mark:#5B4C17;
+  --good:#5CC48D; --good-soft:#173126; --warn:#E3B05A; --warn-soft:#352A14; --bad:#EE7A70; --bad-soft:#3A1D1A;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:1.55rem;font-weight:800}
+.brand span{color:var(--muted);font-size:.9rem}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500;font-size:.9rem}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.banner{background:var(--accent-soft);border-radius:var(--r);padding:10px 14px;font-size:.9rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner b{font-weight:600}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px;text-align:center;cursor:pointer;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
+.drop:hover,.drop.over{border-color:var(--accent)}
+.drop strong{font-weight:600;font-size:.92rem;word-break:break-word}
+.drop small{color:var(--muted)}
+.drop input{display:none}
+.filelist{display:flex;flex-direction:column;gap:4px;font-size:.85rem}
+.filelist div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.filelist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.x{border:none;background:none;cursor:pointer;color:var(--muted);font-size:1rem;padding:0 4px}
+.note{font-size:.82rem;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.steps li{display:grid;grid-template-columns:18px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.88rem}
+.steps li:first-child{border-top:none}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;border:2px solid var(--line);background:transparent}
+.s-run .dot{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite;width:12px;height:12px}
+.s-done .dot{background:var(--good);border-color:var(--good)}
+.s-warn .dot{background:var(--warn);border-color:var(--warn)}
+.s-err .dot{background:var(--bad);border-color:var(--bad)}
+.steps .who{font-weight:600}
+.steps .det{color:var(--muted);font-size:.8rem;display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.s-run .dot{animation:none}}
+.msg-err{color:var(--bad);font-size:.85rem}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:none;background:none;padding:10px 14px;cursor:pointer;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.view{display:flex;flex-direction:column;gap:18px;padding-top:4px;min-width:0}
+.memo-head{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-start}
+.memo-head h2{font-size:1.7rem;font-weight:800}
+.meta{color:var(--muted);font-size:.88rem;margin-top:2px}
+.stamp{font-family:var(--f-display);font-weight:800;font-size:1.15rem;text-transform:uppercase;letter-spacing:.06em;padding:8px 16px;border:2.5px solid currentColor;border-radius:6px;transform:rotate(-2deg);display:inline-block}
+.v-good{color:var(--good);background:var(--good-soft)}
+.v-warn{color:var(--warn);background:var(--warn-soft)}
+.v-bad{color:var(--bad);background:var(--bad-soft)}
+.stamp-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.78rem;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.thesis{font-size:1.12rem;line-height:1.55;max-width:70ch;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;border-left:4px solid var(--line)}
+.kpi.good{border-left-color:var(--good)} .kpi.warn{border-left-color:var(--warn)} .kpi.bad{border-left-color:var(--bad)}
+.kpi .k{font-size:.75rem;color:var(--muted)}
+.kpi .v{font-family:var(--f-mono);font-size:1.15rem;font-weight:500;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:.75rem;color:var(--muted)}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cols4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.cols2,.cols4{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--surface)}
+.box h3{font-size:1rem;font-weight:700}
+.box.bull{border-top:3px solid var(--good)} .box.bear{border-top:3px solid var(--bad)}
+.box ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.box li{font-size:.92rem}
+.box li b{font-weight:600}
+.cite{display:inline-flex;align-items:center;gap:3px;font-family:var(--f-mono);font-size:.72rem;padding:0 6px;margin-left:4px;border-radius:4px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer;vertical-align:1px;color:var(--ink)}
+.cite:hover{border-color:var(--accent)}
+.cite.ok::after{content:"✓";color:var(--good)}
+.cite.no::after{content:"?";color:var(--warn);font-weight:700}
+section h2{font-size:1.15rem;font-weight:700;margin-bottom:8px}
+dl.facts{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:6px 14px;margin:0;font-size:.92rem}
+dl.facts dt{color:var(--muted)}
+dl.facts dd{margin:0}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2)}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--surface-2);font-weight:600;font-family:var(--f-display);font-size:.85rem}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-block;font-size:.74rem;padding:1px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--good-soft);color:var(--good)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-bad{background:var(--bad-soft);color:var(--bad)} .p-na{background:var(--surface-2);color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--accent);opacity:.75;min-width:2px}
+.bar.neg{background:var(--bad)}
+.barcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.barcell .track{width:70px;display:flex;justify-content:flex-start}
+.formula{color:var(--muted);font-size:.78rem}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msgs{display:flex;flex-direction:column;gap:10px;min-height:120px}
+.m{max-width:85%;padding:10px 14px;border-radius:10px;font-size:.93rem;white-space:normal}
+.m.u{align-self:flex-end;background:var(--accent);color:var(--accent-ink)}
+.m.a{align-self:flex-start;background:var(--surface-2);border:1px solid var(--line)}
+.m p{margin:0 0 6px} .m p:last-child{margin:0}
+.m ul{margin:0 0 6px;padding-left:18px}
+.composer{display:flex;gap:8px}
+.composer textarea{flex:1;min-width:0;resize:vertical;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface)}
+.sugs{display:flex;flex-wrap:wrap;gap:6px}
+.sug{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.82rem;cursor:pointer}
+.sug:hover{border-color:var(--accent)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.12);z-index:20;display:flex;flex-direction:column;
+  padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);padding-right:max(16px,env(safe-area-inset-right,0px));padding-left:16px;gap:10px}
+.drawer header{display:flex;justify-content:space-between;align-items:center}
+.drawer pre{flex:1;overflow:auto;white-space:pre-wrap;font-family:var(--f-mono);font-size:.8rem;line-height:1.55;margin:0;background:var(--surface-2);padding:12px;border-radius:8px}
+mark{background:var(--mark);color:inherit;padding:0 1px;border-radius:2px}
+.empty{color:var(--muted);font-size:.9rem;padding:8px 0}
+.risk-cat{font-weight:600;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><h1>Agent výročních zpráv</h1><span>Investiční memorandum z výroční zprávy za pár minut</span></div>
+    <div class="top-actions">
+      <button class="btn" id="btnDemo" type="button">Zobrazit ukázku</button>
+      <button class="btn" id="btnMemo" type="button">Stáhnout memorandum</button>
+    </div>
+  </div>
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="grid">
+    <aside class="panel" aria-label="Vstup a průběh">
+      <div class="label">1 · Výroční zpráva</div>
+      <label class="drop" id="dropMain">
+        <input type="file" id="fileMain" accept="application/pdf,.pdf">
+        <strong id="mainName">Vyberte PDF výroční zprávy</strong>
+        <small>nebo ho sem přetáhněte</small>
+      </label>
+      <div class="label">2 · Peer group (volitelné, max. 3)</div>
+      <label class="drop" id="dropPeers">
+        <input type="file" id="filePeers" accept="application/pdf,.pdf" multiple>
+        <strong>Přidat zprávy konkurentů</strong>
+        <small>firmy ze stejného odvětví</small>
+      </label>
+      <div class="filelist" id="peerList"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary" id="btnRun" type="button" style="flex:1" disabled>Spustit analýzu</button>
+        <button class="btn" id="btnStop" type="button" hidden>Zastavit</button>
+      </div>
+      <div class="msg-err" id="runErr" hidden></div>
+      <div class="note" id="aiNote">Analýza běží na vašem účtu Claude. Při prvním spuštění vás aplikace požádá o povolení.</div>
+      <div class="label">Agenti</div>
+      <ol class="steps" id="steps"></ol>
+    </aside>
+
+    <main class="panel" style="padding-top:6px">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="view" class="view"></div>
+    </main>
+  </div>
+</div>
+
+<div class="drawer" id="drawer" hidden role="dialog" aria-label="Text stránky">
+  <header><h3 id="drTitle">Strana</h3><button class="btn" id="drClose" type="button">Zavřít</button></header>
+  <div class="note" id="drNote"></div>
+  <pre id="drText"></pre>
+</div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : String(c)); }
+  return el;
+}
+const NF = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 });
+const NF1 = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const NF2 = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const isNum = v => typeof v === "number" && isFinite(v);
+const fmtNum = v => isNum(v) ? NF.format(v) : "–";
+function fmtVal(v, f) {
+  if (!isNum(v)) return "–";
+  if (f === "pct") return NF1.format(v * 100) + " %";
+  if (f === "x") return NF2.format(v) + "×";
+  if (f === "days") return NF.format(v) + " dní";
+  return NF.format(v);
+}
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[„“"'’‚«»]/g, "").replace(/\s+/g, " ").trim();
+const str = v => (v == null ? "" : String(v));
+
+/* ---------- definitions ---------- */
+const ITEMS = [
+  ["is", "Výsledovka"], ["revenue", "Tržby / výnosy z hlavní činnosti"], ["ebit", "Provozní výsledek (EBIT)"], ["da", "Odpisy (D&A)"],
+  ["interest", "Nákladové úroky"], ["pbt", "Výsledek před zdaněním"], ["net_income", "Výsledek hospodaření za období"],
+  ["bs", "Rozvaha"], ["total_assets", "Aktiva celkem"], ["current_assets", "Oběžná aktiva"], ["inventory", "Zásoby"],
+  ["receivables", "Krátkodobé pohledávky"], ["cash", "Peněžní prostředky"], ["total_liab_eq", "Pasiva celkem"],
+  ["equity", "Vlastní kapitál"], ["liabilities", "Cizí zdroje"], ["current_liabilities", "Krátkodobé závazky"], ["debt", "Úročený dluh"],
+  ["cf", "Cash flow"], ["cf_net_income", "Výsledek, ze kterého vychází CF"], ["cfo", "Peněžní tok z provozní činnosti"],
+  ["capex", "Investice do stálých aktiv (CAPEX)"], ["cash_end_cf", "Peněžní prostředky na konci období (CF)"],
+  ["eq", "Změny vlastního kapitálu"], ["eq_net_income", "Výsledek za období ve změnách VK"], ["dividends", "Vyplacené dividendy"]
+];
+const GROUPS = new Set(["is", "bs", "cf", "eq"]);
+const ITEM_KEYS = ITEMS.filter(i => !GROUPS.has(i[0])).map(i => i[0]);
+
+const c = (I, k) => (I && I[k] && isNum(I[k].cy) ? I[k].cy : null);
+const p = (I, k) => (I && I[k] && isNum(I[k].py) ? I[k].py : null);
+const div = (a, b) => (a == null || b == null || b === 0 ? null : a / b);
+const sub = (a, b) => (a == null || b == null ? null : a - b);
+const avg = (a, b) => (a == null ? null : b == null ? a : (a + b) / 2);
+const RATIOS = [
+  { k: "rev_growth", g: "Ziskovost", l: "Růst tržeb", f: "pct", fx: "(Tržby − tržby min. roku) / tržby min. roku", better: "high", fn: I => div(sub(c(I, "revenue"), p(I, "revenue")), p(I, "revenue")), flag: v => v < 0 ? "warn" : "good" },
+  { k: "ebit_margin", g: "Ziskovost", l: "EBIT marže", f: "pct", fx: "EBIT / tržby", better: "high", fn: I => div(c(I, "ebit"), c(I, "revenue")), flag: v => v < 0 ? "bad" : v < 0.05 ? "warn" : "good" },
+  { k: "net_margin", g: "Ziskovost", l: "Čistá zisková marže", f: "pct", fx: "Čistý zisk / tržby", better: "high", fn: I => div(c(I, "net_income"), c(I, "revenue")), flag: v => v < 0 ? "bad" : v < 0.03 ? "warn" : "good" },
+  { k: "roe", g: "Ziskovost", l: "ROE", f: "pct", fx: "Čistý zisk / průměrný vlastní kapitál", better: "high", fn: I => div(c(I, "net_income"), avg(c(I, "equity"), p(I, "equity"))), flag: v => v < 0 ? "bad" : v < 0.08 ? "warn" : "good" },
+  { k: "roa", g: "Ziskovost", l: "ROA", f: "pct", fx: "Čistý zisk / průměrná aktiva", better: "high", fn: I => div(c(I, "net_income"), avg(c(I, "total_assets"), p(I, "total_assets"))), flag: v => v < 0 ? "bad" : v < 0.03 ? "warn" : "good" },
+  { k: "equity_ratio", g: "Zadluženost", l: "Podíl vlastního kapitálu", f: "pct", fx: "Vlastní kapitál / aktiva celkem", better: "high", fn: I => div(c(I, "equity"), c(I, "total_assets")), flag: v => v < 0.2 ? "bad" : v < 0.3 ? "warn" : "good" },
+  { k: "debt_equity", g: "Zadluženost", l: "Dluh / vlastní kapitál", f: "x", fx: "Úročený dluh / vlastní kapitál", better: "low", fn: I => div(c(I, "debt"), c(I, "equity")), flag: v => v > 2 ? "bad" : v > 1 ? "warn" : "good" },
+  { k: "nd_ebitda", g: "Zadluženost", l: "Čistý dluh / EBITDA", f: "x", fx: "(Dluh − hotovost) / (EBIT + odpisy)", better: "low", fn: I => { const e = c(I, "ebit") != null && c(I, "da") != null ? c(I, "ebit") + c(I, "da") : null; if (e != null && e <= 0) return null; return div(sub(c(I, "debt"), c(I, "cash")), e); }, flag: v => v > 4 ? "bad" : v > 3 ? "warn" : "good" },
+  { k: "int_cover", g: "Zadluženost", l: "Úrokové krytí", f: "x", fx: "EBIT / nákladové úroky", better: "high", fn: I => div(c(I, "ebit"), c(I, "interest")), flag: v => v < 1.5 ? "bad" : v < 3 ? "warn" : "good" },
+  { k: "current", g: "Likvidita", l: "Běžná likvidita", f: "x", fx: "Oběžná aktiva / krátkodobé závazky", better: "high", fn: I => div(c(I, "current_assets"), c(I, "current_liabilities")), flag: v => v < 1 ? "bad" : v < 1.5 ? "warn" : "good" },
+  { k: "quick", g: "Likvidita", l: "Pohotová likvidita", f: "x", fx: "(Oběžná aktiva − zásoby) / krátkodobé závazky", better: "high", fn: I => div(sub(c(I, "current_assets"), c(I, "inventory")), c(I, "current_liabilities")), flag: v => v < 0.7 ? "bad" : v < 1 ? "warn" : "good" },
+  { k: "cash_ratio", g: "Likvidita", l: "Hotovostní likvidita", f: "x", fx: "Peněžní prostředky / krátkodobé závazky", better: "high", fn: I => div(c(I, "cash"), c(I, "current_liabilities")), flag: v => v < 0.1 ? "warn" : "good" },
+  { k: "nwc", g: "Pracovní kapitál", l: "Čistý pracovní kapitál", f: "num", fx: "Oběžná aktiva − krátkodobé závazky", better: "high", fn: I => sub(c(I, "current_assets"), c(I, "current_liabilities")), flag: v => v < 0 ? "bad" : "good" },
+  { k: "dso", g: "Pracovní kapitál", l: "Doba obratu pohledávek", f: "days", fx: "Pohledávky / tržby × 365", better: "low", fn: I => { const r = div(c(I, "receivables"), c(I, "revenue")); return r == null ? null : r * 365; }, flag: v => v > 90 ? "warn" : "good" },
+  { k: "dio", g: "Pracovní kapitál", l: "Doba obratu zásob", f: "days", fx: "Zásoby / tržby × 365 (zjednodušeně)", better: "low", fn: I => { const r = div(c(I, "inventory"), c(I, "revenue")); return r == null ? null : r * 365; }, flag: v => v > 90 ? "warn" : "good" },
+  { k: "cfo", g: "Cash flow", l: "Provozní cash flow", f: "num", fx: "Čistý peněžní tok z provozní činnosti", better: "high", fn: I => c(I, "cfo"), flag: v => v < 0 ? "bad" : "good" },
+  { k: "fcf", g: "Cash flow", l: "Volné cash flow (FCF)", f: "num", fx: "Provozní CF − CAPEX", better: "high", fn: I => sub(c(I, "cfo"), c(I, "capex")), flag: v => v < 0 ? "warn" : "good" },
+  { k: "cash_conv", g: "Cash flow", l: "Přeměna zisku na hotovost", f: "pct", fx: "Provozní CF / čistý zisk", better: "high", fn: I => (c(I, "net_income") > 0 ? div(c(I, "cfo"), c(I, "net_income")) : null), flag: v => v < 0 ? "bad" : v < 0.7 ? "warn" : "good" },
+  { k: "fcf_margin", g: "Cash flow", l: "FCF marže", f: "pct", fx: "FCF / tržby", better: "high", fn: I => div(sub(c(I, "cfo"), c(I, "capex")), c(I, "revenue")), flag: v => v < 0 ? "warn" : "good" }
+];
+function computeRatios(I) {
+  const out = {};
+  for (const r of RATIOS) { let v = null; try { v = r.fn(I); } catch { } out[r.k] = isNum(v) ? v : null; }
+  return out;
+}
+function ratioFlag(r, v) { return isNum(v) ? r.flag(v) : "na"; }
+
+function crossCheck(I, cfFrom) {
+  const tol = (a, b, rel) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * rel);
+  const C = [];
+  const add = (id, label, a, b, la, lb, rel, strict) => {
+    if (a == null || b == null) C.push({ id, label, status: "na", la, lb, a, b });
+    else C.push({ id, label, la, lb, a, b, status: tol(a, b, rel) ? "ok" : strict ? "fail" : "warn" });
+  };
+  add("bs", "Aktiva = Pasiva", c(I, "total_assets"), c(I, "total_liab_eq"), "Aktiva celkem", "Pasiva celkem", 0.002, true);
+  add("bs_py", "Aktiva = Pasiva (minulé období)", p(I, "total_assets"), p(I, "total_liab_eq"), "Aktiva celkem", "Pasiva celkem", 0.002, true);
+  const el = c(I, "equity") != null && c(I, "liabilities") != null ? c(I, "equity") + c(I, "liabilities") : null;
+  add("bs2", "Vlastní kapitál + cizí zdroje ≈ pasiva (tolerance 3 % na časové rozlišení)", el, c(I, "total_liab_eq"), "VK + cizí zdroje", "Pasiva celkem", 0.03, false);
+  const pbtStart = cfFrom === "pbt";
+  add("ni_cf", pbtStart ? "Zisk před zdaněním ve výsledovce = výchozí zisk v cash flow" : "Zisk ve výsledovce = zisk v cash flow",
+    pbtStart ? c(I, "pbt") : c(I, "net_income"), c(I, "cf_net_income"), pbtStart ? "Výsledovka (před zdaněním)" : "Výsledovka", "Cash flow", 0.002, true);
+  add("ni_eq", "Zisk ve výsledovce = zisk ve změnách vlastního kapitálu", c(I, "net_income"), c(I, "eq_net_income"), "Výsledovka", "Změny VK", 0.01, true);
+  add("cash", "Hotovost v rozvaze = konečný stav v cash flow", c(I, "cash"), c(I, "cash_end_cf"), "Rozvaha", "Cash flow", 0.01, false);
+  return C;
+}
+
+/* ---------- page search & verification ---------- */
+function pageNorm(A, n) { A._norm = A._norm || []; if (A._norm[n] == null) A._norm[n] = norm((A.pages || [])[n - 1] || ""); return A._norm[n]; }
+function verifyQuote(A, page, quote) {
+  if (!page || !quote || !A.pages || !A.pages[page - 1]) return null;
+  const n = pageNorm(A, page), q = norm(quote).replace(/[.,;:…]+$/, "");
+  if (!q) return null;
+  if (n.includes(q.slice(0, 140))) return true;
+  const words = q.split(" ").filter(w => w.length >= 4);
+  if (!words.length) return n.includes(q);
+  const hit = words.filter(w => n.includes(w)).length;
+  return hit / words.length >= 0.8;
+}
+function verifyNumber(A, page, v) {
+  if (!page || !isNum(v) || !A.pages || !A.pages[page - 1]) return null;
+  // Columns sit side by side ("214 000 198 000"), so look for the target's own digit groups instead of tokenising.
+  const target = String(Math.round(Math.abs(v)));
+  const groups = []; for (let e = target.length; e > 0; e -= 3) groups.unshift(target.slice(Math.max(0, e - 3), e));
+  const re = new RegExp("(?<!\\d)" + groups.join("[ \\u00a0\\u202f.]?") + "(?![\\d]|[.,]\\d{3}(?!\\d))");
+  return re.test(A.pages[page - 1]);
+}
+function searchReport(pages, query, max = 6) {
+  const terms = norm(query).split(" ").filter(w => w.length >= 3);
+  if (!terms.length) return [];
+  const res = [];
+  pages.forEach((t, i) => {
+    const n = norm(t); let s = 0, first = -1;
+    for (const w of terms) { let idx = n.indexOf(w), cnt = 0; if (idx >= 0 && (first < 0 || idx < first)) first = idx; while (idx >= 0 && cnt < 10) { cnt++; idx = n.indexOf(w, idx + w.length); } s += cnt ? 3 + cnt : 0; }
+    if (s) res.push({ page: i + 1, s, snippet: n.slice(Math.max(0, first - 100), first + 220) });
+  });
+  return res.sort((a, b) => b.s - a.s).slice(0, max).map(({ page, snippet }) => ({ page, snippet }));
+}
+const KW = {
+  bs: ["rozvaha", "aktiva celkem", "pasiva celkem", "balance sheet", "total assets", "financial position", "vlastni kapital", "cizi zdroje", "total equity and liabilities", "obezna aktiva"],
+  is: ["vykaz zisku a ztraty", "vysledek hospodareni", "trzby", "income statement", "profit or loss", "revenue", "provozni vysledek", "nakladove uroky"],
+  cf: ["penezn", "cash flow", "cash flows", "provozni cinnosti", "operating activities", "cash and cash equivalents"],
+  eq: ["zmenach vlastniho kapitalu", "zmen vlastniho kapitalu", "changes in equity"],
+  basic: ["auditor", "vyrok", "opinion", "predmet podnikani", "principal activities", "zakladni udaje", "obchodni model", "business model", "trzby podle", "segment"],
+  esg: ["udrzitel", "esg", "emis", "co2", "environment", "sustainab", "zamestnanc", "klima", "energie", "bezpecnost prace"],
+  risk: ["rizik", "risk", "nejistot", "vyhled", "outlook", "budouci vyvoj", "ocekav", "strategie", "regulac", "inflac", "urokov"],
+  mgmt: ["uvodni slovo", "dopis", "rekordni", "letter", "chairman", "predstavenstv", "ceo", "generalni reditel"]
+};
+function kwScore(n, kws) { let s = 0; for (const k of kws) { let i = n.indexOf(k), cnt = 0; while (i >= 0 && cnt < 6) { cnt++; i = n.indexOf(k, i + k.length); } s += cnt; } return s; }
+function pickPages(pages, groups, perGroup, budget, firstN, numWeight) {
+  const ns = pages.map(t => norm(t));
+  const set = new Set();
+  for (let i = 0; i < Math.min(firstN, pages.length); i++) set.add(i);
+  for (const g of groups) {
+    const scored = ns.map((n, i) => {
+      const nums = numWeight ? Math.min((pages[i].match(/\d{1,3}(?:[  .]\d{3})+/g) || []).length, 80) / 8 : 0;
+      const k = kwScore(n, KW[g]);
+      return { i, s: k ? k * 3 + nums : 0 };
+    }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, perGroup);
+    for (const x of scored) { set.add(x.i); if (numWeight && x.i + 1 < pages.length) set.add(x.i + 1); }
+  }
+  const idx = [...set].sort((a, b) => a - b);
+  const out = []; let used = 0;
+  for (const i of idx) { const t = pages[i].slice(0, 7000); if (used + t.length > budget) continue; used += t.length; out.push(i); }
+  return out;
+}
+const pagesBlock = (pages, idx) => idx.map(i => `[STRANA ${i + 1}]\n${pages[i].slice(0, 7000)}`).join("\n\n");
+
+/* ---------- Claude sampling ---------- */
+let SAMPLE = null, sampleReady = false, runCtl = null;
+const samplePromise = (async () => { try { SAMPLE = await window.claude?.use?.("sample"); } catch { SAMPLE = null; } sampleReady = true; updateRunBtn(); return SAMPLE; })();
+let DOWNLOADS = null; (async () => { try { DOWNLOADS = await window.claude?.use?.("downloads"); } catch { } })();
+function errText(e) {
+  const code = e && e.code;
+  return ({
+    no_text: "PDF je sken a v tomto zobrazení nejde poslat obrázky stran Claudovi. Otevřete stránku na claude.ai, nebo nahrajte PDF, ve kterém jde označit text.",
+    pdf: "PDF se nepodařilo přečíst. Zkontrolujte, že soubor není poškozený nebo zaheslovaný.",
+    unavailable: "AI analýza funguje jen při otevření stránky na claude.ai nebo v aplikaci Claude.",
+    not_granted: "Analýza potřebuje povolení použít Claude. Bez povolení jsou AI funkce v tomto zobrazení vypnuté.",
+    sampling_disabled: "Claude není pro tento účet dostupný.",
+    rate_limited: "Příliš mnoho požadavků nebo vyčerpaný limit. Zkuste to za chvíli.",
+    prompt_too_large: "Zpráva je na jeden dotaz příliš dlouhá. Zkuste menší PDF (jen finanční část).",
+    invalid_json: "Agent nevrátil čitelná data. Spusťte analýzu znovu.",
+    cancelled: "Analýza byla zastavena.",
+    session_expired: "Přihlášení vypršelo. Přihlaste se znovu na claude.ai.",
+    refused: "Claude tento obsah odmítl zpracovat.",
+    tools_unavailable: "Tato verze aplikace neumí nástroje pro agenty. Aktualizujte aplikaci Claude."
+  })[code] || (e && e.message && !code ? e.message : "Spojení s Claude selhalo. Zkuste to znovu.");
+}
+async function askJSON(prompt, opts = {}) {
+  await samplePromise;
+  if (!SAMPLE) throw { code: "unavailable" };
+  return SAMPLE.json(prompt, { signal: runCtl ? runCtl.signal : undefined, ...opts });
+}
+function reportTools(getPages, onUse) {
+  return [
+    { name: "search_report", description: "Full-text search in the annual report. Returns up to 6 PDF pages with the best matches, each with a short snippet. Use it to find where a topic or line item is.", inputSchema: { type: "object", properties: { query: { type: "string", description: "Words to look for (Czech or English)" } }, required: ["query"] },
+      execute: ({ query }) => { onUse && onUse(`hledá „${String(query || "").slice(0, 40)}“`); return searchReport(getPages(), String(query || "")); } },
+    { name: "read_page", description: "Returns the full text of one PDF page of the annual report (1-based page number).", inputSchema: { type: "object", properties: { page: { type: "integer" } }, required: ["page"] },
+      execute: ({ page }) => { const n = Math.round(Number(page)); const pg = getPages(); if (!(n >= 1 && n <= pg.length)) throw new Error("Page out of range 1–" + pg.length); onUse && onUse(`čte s. ${n}`); return pg[n - 1].slice(0, 9000) || "(prázdná strana)"; } }
+  ];
+}
+
+/* ---------- agents ---------- */
+const ITEM_DEFS = `revenue: tržby / výnosy z hlavní činnosti (revenue)
+ebit: provozní výsledek hospodaření (operating profit, EBIT)
+da: odpisy a amortizace dlouhodobého majetku, positive number
+interest: nákladové úroky (interest expense), positive number
+pbt: výsledek hospodaření před zdaněním (profit before tax)
+net_income: výsledek hospodaření za účetní období po zdanění (net profit; for groups total incl. minorities)
+total_assets: aktiva celkem
+current_assets: oběžná aktiva
+inventory: zásoby
+receivables: krátkodobé pohledávky
+cash: peněžní prostředky / cash and cash equivalents in the balance sheet
+total_liab_eq: pasiva celkem
+equity: vlastní kapitál celkem
+liabilities: cizí zdroje / total liabilities
+current_liabilities: krátkodobé závazky
+debt: interest-bearing debt = bank loans + bonds + lease liabilities if stated (short + long term), positive. Sum it only from numbers printed in the report.
+cf_net_income: the profit figure the cash-flow statement starts from
+cfo: čistý peněžní tok z provozní činnosti
+capex: výdaje na pořízení stálých aktiv, as a positive number
+cash_end_cf: peněžní prostředky na konci období podle přehledu o peněžních tocích
+eq_net_income: profit for the period line in the statement of changes in equity
+dividends: dividends paid, positive`;
+
+async function extractAgent(pages, { onUse, previous, failed, light } = {}) {
+  const idx = pickPages(pages, light ? ["bs", "is", "cf"] : ["bs", "is", "cf", "eq", "basic"], 3, light ? 90000 : 140000, light ? 2 : 4, true);
+  let fix = "";
+  if (previous && failed) {
+    fix = `\n\nCONTROL LOOP: your previous extraction failed these cross checks:\n${failed.map(f => `- ${f.label}: ${f.la} = ${f.a}, ${f.lb} = ${f.b}`).join("\n")}\nPrevious extraction: ${JSON.stringify(previous.items)}\nRe-read the relevant statement pages (use read_page) and return the corrected full JSON. If the report itself genuinely does not reconcile, keep the printed numbers and explain in "note".`;
+  }
+  const prompt = `You are the Extraction agent of an investment-analysis system. Below are selected pages of a company's annual report, each marked [STRANA n] where n is the PDF page number. The report has ${pages.length} pages; you may call search_report and read_page to look at others.
+
+Rules:
+- Copy numbers exactly as printed, in the report's own unit (do not convert). Values in parentheses are negative.
+- "page" is the PDF page number from the [STRANA n] marker (or read_page) where that number is printed.
+- If an item is not in the report, use null. Never invent or compute numbers (except the debt sum described below).
+- Prefer consolidated statements if both consolidated and separate exist.
+- cy = current reporting period, py = prior period.
+- "quote" fields: copy a short verbatim fragment (max 15 words) from the cited page that supports the value.
+- Write text values in Czech.
+
+Items:
+${ITEM_DEFS}
+
+Reply with ONLY this JSON:
+{"company":"","year":"","currency":"CZK","unit":"tis. Kč","scope":"konsolidovaná|individuální","cf_starts_from":"net|pbt",
+"basic":{"release_date":{"value":"","page":0,"quote":""},"auditor":{"value":"","page":0,"quote":""},"audit_opinion":{"value":"","page":0,"quote":""},"business_model":{"value":"2-3 sentences","page":0,"quote":""},"markets":{"value":"","page":0,"quote":""}},
+"items":{"revenue":{"cy":0,"py":0,"page":0}, ... one entry for every item key above ...},
+"note":""}
+Use null for any value or page you cannot find; for basic info that is not in the report write "ve zprávě neuvedeno".${fix}
+
+${pagesBlock(pages, idx)}`;
+  const r = await askJSON(prompt, { tools: reportTools(() => pages, onUse), modelTier: "default" });
+  if (!r || typeof r !== "object" || !r.items) throw { code: "invalid_json" };
+  const items = {};
+  for (const k of ITEM_KEYS) {
+    const it = r.items[k] || {};
+    const num = v => (typeof v === "string" ? Number(v.replace(/[\s ]/g, "").replace(",", ".")) : v);
+    const cy = num(it.cy), py = num(it.py), pg = Math.round(Number(it.page));
+    items[k] = { cy: isNum(cy) ? cy : null, py: isNum(py) ? py : null, page: pg >= 1 && pg <= pages.length ? pg : null };
+  }
+  return { company: str(r.company) || "Neznámá společnost", year: str(r.year), currency: str(r.currency), unit: str(r.unit), scope: str(r.scope), cf_starts_from: r.cf_starts_from === "pbt" ? "pbt" : "net", basic: r.basic || {}, items, note: str(r.note) };
+}
+
+function digest(A) {
+  const items = {};
+  for (const k of ITEM_KEYS) if (A.items[k] && (A.items[k].cy != null || A.items[k].py != null)) items[k] = { cy: A.items[k].cy, py: A.items[k].py, page: A.items[k].page };
+  const ratios = {};
+  for (const r of RATIOS) if (A.ratios[r.k] != null) ratios[r.l] = fmtVal(A.ratios[r.k], r.f);
+  const peers = (A.peers || []).map(pr => ({ name: pr.name, ratios: Object.fromEntries(RATIOS.filter(r => pr.ratios[r.k] != null).map(r => [r.l, fmtVal(pr.ratios[r.k], r.f)])) }));
+  return { company: A.company, year: A.year, unit: A.unit, scope: A.scope, basic: A.basic, items, ratios_computed_by_code: ratios,
+    cross_checks: (A.checks || []).map(x => `${x.label}: ${x.status}`), peers, text: A.text || undefined };
+}
+
+async function textAgent(A, onUse) {
+  const idx = pickPages(A.pages, ["esg", "risk", "mgmt", "basic"], 4, 120000, 3, false);
+  const d = digest(A); delete d.text;
+  const prompt = `You are the Text agent of an investment-analysis system. Read the annual report pages below (each marked [STRANA n], n = PDF page) and analyse ESG, risks, outlook, and compare what management says with what the numbers show. You may call search_report and read_page for other pages (the report has ${A.pages.length} pages).
+
+Key numbers and ratios (computed by code, trust them, do not recompute):
+${JSON.stringify(d)}
+
+Rules:
+- Write in Czech. Be concrete and short.
+- Every claim needs "page" (PDF page number) and "quote" = a short verbatim fragment (max 15 words) copied from that page.
+- If the report does not mention something, say "ve zprávě neuvedeno". Never invent.
+- words_vs_numbers: find 2-5 statements by management (e.g. "rekordní rok", "silná pozice", "stabilní") and confront them with the numbers above. severity: "ok" (numbers support it), "pozor" (partly), "rozpor" (numbers contradict it).
+- risks.category is one of: makroekonomické, tržní, regulatorní, provozní, finanční.
+
+Reply with ONLY JSON:
+{"esg":{"mentioned":true,"summary":"2-3 sentences","claims":[{"text":"","page":0,"quote":""}]},
+"risks":[{"category":"","text":"","page":0,"quote":""}],
+"outlook":[{"text":"","page":0,"quote":""}],
+"words_vs_numbers":[{"claim":"","page":0,"quote":"","reality":"","severity":"ok|pozor|rozpor"}]}
+
+${pagesBlock(A.pages, idx)}`;
+  const r = await askJSON(prompt, { tools: reportTools(() => A.pages, onUse), modelTier: "default" });
+  if (!r || typeof r !== "object") throw { code: "invalid_json" };
+  return { esg: r.esg || { mentioned: false, summary: "ve zprávě neuvedeno", claims: [] }, risks: Array.isArray(r.risks) ? r.risks : [], outlook: Array.isArray(r.outlook) ? r.outlook : [], words_vs_numbers: Array.isArray(r.words_vs_numbers) ? r.words_vs_numbers : [] };
+}
+
+async function debater(A, side) {
+  const prompt = `You are the ${side === "bull" ? "BULL agent: argue FOR investing" : "BEAR agent: argue AGAINST investing"} in ${A.company} based only on the evidence below from its annual report for ${A.year}. Be a sharp but honest analyst: use only facts in the evidence, cite the PDF page where available. Write in Czech.
+
+Evidence (ratios computed by code):
+${JSON.stringify(digest(A))}
+
+Reply with ONLY JSON: {"arguments":[{"title":"short headline","text":"1-2 sentences with concrete numbers","page":0}]} with 4-6 arguments, strongest first. Use null for page when the argument rests on computed ratios.`;
+  const r = await askJSON(prompt, { modelTier: "default" });
+  return Array.isArray(r && r.arguments) ? r.arguments : [];
+}
+
+async function judgeAgent(A) {
+  const prompt = `You are the JUDGE in an investment committee. Two agents argued for (bull) and against (bear) ${A.company} using its annual report for ${A.year}. Weigh both sides against the evidence and decide whether an investor should keep looking at this company. Write in Czech.
+
+Evidence (ratios computed by code):
+${JSON.stringify(digest(A))}
+
+BULL: ${JSON.stringify(A.bull)}
+BEAR: ${JSON.stringify(A.bear)}
+
+Verdict must be exactly one of: "Atraktivní", "Sledovat", "Vysoké riziko".
+Reply with ONLY JSON:
+{"verdict":"","confidence":"nízká|střední|vysoká","thesis":"2-3 sentence investment thesis","rationale":"3-5 sentences explaining how you weighed bull vs bear",
+"strengths":[{"text":"","page":null}],"weaknesses":[{"text":"","page":null}],"opportunities":[{"text":"","page":null}],"threats":[{"text":"","page":null}],
+"management_questions":["3-5 questions for management"],"monitor":["2-4 things to watch in the next report"]}`;
+  const r = await askJSON(prompt, { modelTier: "complex" });
+  if (!r || !r.verdict) throw { code: "invalid_json" };
+  return r;
+}
+
+/* ---------- PDF ---------- */
+async function readPdf(file, onProgress) {
+  if (!window.pdfjsLib) throw { code: "pdf", message: "Knihovna pro čtení PDF se nenačetla." };
+  let doc;
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+  } catch (e) { throw { code: "pdf" }; }
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    if (runCtl && runCtl.signal.aborted) throw { code: "cancelled" };
+    const pg = await doc.getPage(i);
+    const tc = await pg.getTextContent();
+    let s = "";
+    for (const it of tc.items) { if (typeof it.str !== "string") continue; s += it.str + (it.hasEOL ? "\n" : " "); }
+    pages.push(s.replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim());
+    onProgress && onProgress(`${i} / ${doc.numPages} stran`);
+  }
+  const scanned = pages.map((t, i) => (t.replace(/\s/g, "").length < 80 ? i : -1)).filter(i => i >= 0);
+  if (scanned.length) await ocrPages(doc, pages, scanned, onProgress);
+  return { pages, ocrCount: scanned.length };
+}
+/* Scanned pages: render each page as two overlapping halves (sharper numbers) and let Claude transcribe them. */
+async function renderHalves(doc, n) {
+  const pg = await doc.getPage(n);
+  const vp0 = pg.getViewport({ scale: 1 });
+  const vp = pg.getViewport({ scale: Math.min(3, 1500 / vp0.width) });
+  const cv = document.createElement("canvas"); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+  const half = Math.ceil(cv.height / 2), ov = Math.round(cv.height * 0.03);
+  const blobs = [];
+  for (const [y, hh] of [[0, half + ov], [half - ov, cv.height - (half - ov)]]) {
+    const c2 = document.createElement("canvas"); c2.width = cv.width; c2.height = hh;
+    c2.getContext("2d").drawImage(cv, 0, y, cv.width, hh, 0, 0, cv.width, hh);
+    blobs.push(await new Promise(r => c2.toBlob(r, "image/jpeg", 0.88)));
+  }
+  return blobs;
+}
+async function ocrPages(doc, pages, idxs, onProgress) {
+  await samplePromise;
+  if (!SAMPLE) throw { code: "unavailable" };
+  const lim = await SAMPLE.limits().catch(() => null);
+  if (!lim || !lim.images) throw { code: "no_text" };
+  const per = Math.max(1, Math.min(3, Math.floor(lim.images.maxCount / 2)));
+  const batches = []; for (let i = 0; i < idxs.length; i += per) batches.push(idxs.slice(i, i + per));
+  let done = 0, next = 0;
+  onProgress && onProgress(`sken: OCR 0 / ${idxs.length} stran`);
+  const runBatch = async b => {
+    const imgs = [];
+    for (const i of b) imgs.push(...await renderHalves(doc, i + 1));
+    const nums = b.map(i => i + 1);
+    const prompt = `These ${imgs.length} images are scanned pages ${nums.join(", ")} of a company's annual report / financial statements. Each page is split into a TOP half and a BOTTOM half (slightly overlapping), in this order: ${nums.map(n => `page ${n} top, page ${n} bottom`).join(", ")}.
+Transcribe the full text of each page faithfully, in the original language. Do not summarise, translate or skip anything; do not duplicate the overlapping lines.
+Tables: write one row per line: the row label (and row number/code if printed), then every number of that row in printed order, separated by " | ". Copy numbers exactly as printed (keep spaces as thousand separators, keep parentheses and minus signs). Keep column headers as a row too.
+Output format, nothing else: for each page a line "=== STRANA n ===" followed by its text.`;
+    const r = await SAMPLE(prompt, { images: imgs, modelTier: "default", signal: runCtl ? runCtl.signal : undefined });
+    const parts = r.text.split(/=+\s*STRANA\s+(\d+)\s*=+/i);
+    for (let k = 1; k < parts.length; k += 2) { const n = Number(parts[k]); if (nums.includes(n)) pages[n - 1] = parts[k + 1].trim(); }
+    if (parts.length < 3 && nums.length === 1) pages[nums[0] - 1] = r.text.trim();
+    done += b.length;
+    onProgress && onProgress(`sken: OCR ${done} / ${idxs.length} stran`);
+  };
+  const worker = async () => { while (next < batches.length) await runBatch(batches[next++]); };
+  await Promise.all([worker(), worker()]);
+}
+
+/* ---------- state ---------- */
+const STORE_KEY = "vz-agent-last-v1";
+let A = null;
+let mainFile = null, peerFiles = [];
+let tab = "memo";
+const STEPS = [
+  ["read", "Čtení PDF", "převod stran na text"], ["extract", "Extrakční agent", "výkazy a základní informace"], ["check", "Kontrolní smyčka", "součty a vazby mezi výkazy"],
+  ["ratios", "Finanční agent", "ukazatele počítá kód, ne AI"], ["peers", "Peer agent", "srovnání s konkurenty"], ["text", "Textový agent", "ESG, rizika, slova vs čísla"],
+  ["debate", "Bull / Bear", "argumenty pro a proti"], ["judge", "Soudce", "verdikt a memorandum"]
+];
+let stepState = {};
+
+function finalize(R) {
+  R.ratios = computeRatios(R.items);
+  R.checks = crossCheck(R.items, R.cf_starts_from);
+  for (const pr of R.peers || []) pr.ratios = computeRatios(pr.items);
+  return R;
+}
+function save() { try { if (A && A.source === "live") localStorage.setItem(STORE_KEY, JSON.stringify({ ...A, _norm: undefined })); } catch { } }
+function loadSaved() { try { const s = localStorage.getItem(STORE_KEY); if (s) { const r = JSON.parse(s); if (r && r.items) return finalize(r); } } catch { } return null; }
+
+/* ---------- UI: steps ---------- */
+function renderSteps() {
+  const ol = $("#steps"); ol.textContent = "";
+  for (const [k, who, what] of STEPS) {
+    const st = stepState[k] || { s: "" , d: what };
+    ol.append(h("li", { class: st.s ? "s-" + st.s : "" }, h("span", { class: "dot", "aria-hidden": "true" }), h("div", null, h("span", { class: "who", text: who }), h("span", { class: "det", text: st.d || what }))));
+  }
+}
+function step(k, s, d) { stepState[k] = { s, d: d != null ? d : (stepState[k] && stepState[k].d) }; renderSteps(); }
+
+/* ---------- UI: banner ---------- */
+function renderBanner() {
+  const b = $("#banner"); b.textContent = "";
+  if (!A) { b.hidden = true; return; }
+  b.hidden = false;
+  if (A.source === "demo") b.append(h("b", { text: "Ukázka s fiktivní společností." }), " Čísla i texty jsou vymyšlené, aby bylo vidět, co agent vyrábí. Nahrajte skutečnou výroční zprávu vlevo a spusťte analýzu.");
+  else b.append(h("b", { text: "Vaše analýza: " }), `${A.fileName || ""} · dokončeno ${A.finishedAt ? new Date(A.finishedAt).toLocaleString("cs-CZ") : ""}. Ukládá se jen ve vašem prohlížeči.`);
+}
+
+/* ---------- UI: citations & drawer ---------- */
+function cite(page, quote, kind) {
+  const pg = Math.round(Number(page));
+  if (!(pg >= 1)) return null;
+  const ok = kind === "num" ? verifyNumber(A, pg, quote) : verifyQuote(A, pg, quote);
+  const cls = "cite" + (ok === true ? " ok" : ok === false ? " no" : "");
+  const title = ok === true ? "Citace ověřena v textu stránky" : ok === false ? "Citaci se nepodařilo najít v textu stránky – ověřte ručně" : "Otevřít stránku";
+  return h("button", { class: cls, type: "button", title, onclick: () => openPage(pg, kind === "num" ? null : quote) }, "s. " + pg + " ");
+}
+function openPage(pg, quote) {
+  const t = (A.pages || [])[pg - 1];
+  $("#drTitle").textContent = "Strana " + pg;
+  const pre = $("#drText"); pre.textContent = "";
+  $("#drNote").textContent = A.source === "demo" ? "Ukázka: zkrácený fiktivní text stránky." : A.ocrCount ? "Text může pocházet z OCR skenu, ověřte čísla v originálním PDF." : quote ? "Žlutě je zvýrazněná citovaná pasáž, pokud ji agent přepsal přesně." : "";
+  if (!t) { pre.textContent = "Text této stránky není k dispozici."; }
+  else {
+    let done = false;
+    if (quote) {
+      const q = String(quote).trim().replace(/[.…]+$/, "");
+      const i = q.length > 4 ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
+      if (i >= 0) { pre.append(t.slice(0, i), h("mark", { text: t.slice(i, i + q.length) }), t.slice(i + q.length)); done = true; }
+    }
+    if (!done) pre.textContent = t;
+  }
+  $("#drawer").hidden = false;
+  const m = pre.querySelector("mark"); if (m) m.scrollIntoView({ block: "center" }); else pre.scrollTop = 0;
+  $("#drClose").focus();
+}
+$("#drClose").onclick = () => { $("#drawer").hidden = true; };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#drawer").hidden = true; });
+
+function claimLi(cl, extraBold) {
+  if (!cl) return null;
+  const txt = typeof cl === "string" ? cl : str(cl.text);
+  return h("li", null, extraBold ? h("b", { text: extraBold + ": " }) : null, txt, typeof cl === "object" ? cite(cl.page, cl.quote) : null);
+}
+function citationStats() {
+  let ok = 0, all = 0;
+  const q = (pg, quote) => { const r = verifyQuote(A, Math.round(Number(pg)), quote); if (r != null) { all++; if (r) ok++; } };
+  for (const b of Object.values(A.basic || {})) if (b) q(b.page, b.quote);
+  const T = A.text || {};
+  for (const x of [...((T.esg && T.esg.claims) || []), ...(T.risks || []), ...(T.outlook || []), ...(T.words_vs_numbers || [])]) q(x.page, x.quote);
+  for (const k of ITEM_KEYS) { const it = A.items[k]; if (it && it.page && it.cy != null) { const r = verifyNumber(A, it.page, it.cy); if (r != null) { all++; if (r) ok++; } } }
+  return { ok, all };
+}
+
+/* ---------- UI: tabs ---------- */
+const TABS = [["memo", "Memorandum"], ["statements", "Výkazy a kontroly"], ["ratios", "Ukazatele a peers"], ["text", "ESG a rizika"], ["chat", "Chat"]];
+function renderTabs() {
+  const t = $("#tabs"); t.textContent = "";
+  for (const [k, l] of TABS) t.append(h("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(tab === k), onclick: () => { tab = k; try { localStorage.setItem("vz-agent-tab", k); } catch { } render(); } }, l));
+}
+function render() {
+  renderTabs(); renderBanner();
+  const v = $("#view"); v.textContent = "";
+  if (!A) { v.append(h("p", { class: "empty", text: "Zatím tu není žádná analýza. Nahrajte výroční zprávu vlevo." })); return; }
+  ({ memo: viewMemo, statements: viewStatements, ratios: viewRatios, text: viewText, chat: viewChat })[tab](v);
+}
+const verdictClass = v => (/atrakt/i.test(v) ? "v-good" : /rizik/i.test(v) ? "v-bad" : "v-warn");
+
+function viewMemo(v) {
+  const J = A.judge || {};
+  const checks = A.checks || [];
+  const okChecks = checks.filter(x => x.status === "ok").length, testable = checks.filter(x => x.status !== "na").length;
+  const cs = citationStats();
+  const chips = h("div", { class: "chips" },
+    h("span", { class: "chip", text: `Kontroly součtů ${okChecks}/${testable}` }),
+    h("span", { class: "chip", text: `Ověřené citace ${cs.ok}/${cs.all}` }),
+    A.durationMs ? h("span", { class: "chip", text: `Analýza trvala ${Math.floor(A.durationMs / 60000)} min ${Math.round((A.durationMs % 60000) / 1000)} s` }) : null,
+    A.fixLoop ? h("span", { class: "chip", text: "Kontrolní smyčka opravila extrakci" }) : null,
+    A.ocrCount ? h("span", { class: "chip", text: `${A.ocrCount} stran ze skenu (OCR)` }) : null);
+  v.append(h("div", { class: "memo-head" },
+    h("div", null, h("div", { class: "label", text: "Investiční memorandum" }), h("h2", { text: A.company }),
+      h("div", { class: "meta", text: [A.year && "Výroční zpráva " + A.year, A.scope, A.unit && "údaje v " + A.unit].filter(Boolean).join(" · ") })),
+    J.verdict ? h("div", { class: "stamp-wrap" }, h("span", { class: "stamp " + verdictClass(J.verdict), text: J.verdict }), J.confidence ? h("span", { class: "note", text: "Jistota soudce: " + J.confidence }) : null) : null));
+  v.append(chips);
+  if (J.thesis) v.append(h("p", { class: "thesis", text: J.thesis }));
+
+  const kp = ["rev_growth", "ebit_margin", "roe", "nd_ebitda", "current", "cfo"];
+  const kpis = h("div", { class: "kpis" });
+  for (const k of kp) {
+    const r = RATIOS.find(x => x.k === k), val = A.ratios[k], fl = ratioFlag(r, val);
+    kpis.append(h("div", { class: "kpi " + (fl === "na" ? "" : fl), title: r.fx }, h("div", { class: "k", text: r.l }), h("div", { class: "v", text: fmtVal(val, r.f) }), h("div", { class: "s", text: r.f === "num" ? A.unit || "" : r.fx })));
+  }
+  v.append(kpis);
+
+  const sw = (title, arr) => h("div", { class: "box" }, h("h3", { text: title }), arr && arr.length ? h("ul", null, arr.map(x => claimLi(x))) : h("p", { class: "empty", text: "Bez položek." }));
+  v.append(h("section", null, h("h2", { text: "Silné a slabé stránky, příležitosti a hrozby" }),
+    h("div", { class: "cols4" }, sw("Silné stránky", J.strengths), sw("Slabé stránky", J.weaknesses), sw("Příležitosti", J.opportunities), sw("Hrozby", J.threats))));
+
+  const argList = arr => arr && arr.length ? h("ul", null, arr.map(a => h("li", null, h("b", { text: str(a.title) + ". " }), str(a.text), cite(a.page)))) : h("p", { class: "empty", text: "Bez argumentů." });
+  v.append(h("section", null, h("h2", { text: "Bull vs Bear" }),
+    h("div", { class: "cols2" }, h("div", { class: "box bull" }, h("h3", { text: "Argumenty pro investici" }), argList(A.bull)), h("div", { class: "box bear" }, h("h3", { text: "Argumenty proti" }), argList(A.bear)))));
+  if (J.rationale) v.append(h("section", null, h("h2", { text: "Jak rozhodl soudce" }), h("p", { class: "thesis", style: "font-size:1rem", text: J.rationale })));
+
+  v.append(h("div", { class: "cols2" },
+    h("div", { class: "box" }, h("h3", { text: "Otázky pro management" }), h("ul", null, (J.management_questions || []).map(q => h("li", { text: str(q) })))),
+    h("div", { class: "box" }, h("h3", { text: "Co sledovat v příští zprávě" }), h("ul", null, (J.monitor || []).map(q => h("li", { text: str(q) }))))));
+
+  const B = A.basic || {};
+  const facts = h("dl", { class: "facts" });
+  for (const [k, l] of [["release_date", "Datum vydání"], ["auditor", "Auditor"], ["audit_opinion", "Výrok auditora"], ["business_model", "Předmět podnikání a business model"], ["markets", "Geografické trhy"]]) {
+    const b = B[k] || {};
+    facts.append(h("dt", { text: l }), h("dd", null, str(b.value) || "ve zprávě neuvedeno", cite(b.page, b.quote)));
+  }
+  v.append(h("section", null, h("h2", { text: "Základní informace" }), facts));
+}
+
+function viewStatements(v) {
+  const rows = h("tbody");
+  for (const [k, l] of ITEMS) {
+    if (GROUPS.has(k)) { rows.append(h("tr", { class: "grp" }, h("td", { colspan: "5", text: l }))); continue; }
+    const it = A.items[k] || {};
+    const ch = isNum(it.cy) && isNum(it.py) && it.py !== 0 ? (it.cy - it.py) / Math.abs(it.py) : null;
+    const ver = it.page ? verifyNumber(A, it.page, it.cy) : null;
+    rows.append(h("tr", null, h("td", { text: l }), h("td", { class: "n", text: fmtNum(it.cy) }), h("td", { class: "n", text: fmtNum(it.py) }),
+      h("td", { class: "n", text: ch == null ? "–" : (ch > 0 ? "+" : "") + NF1.format(ch * 100) + " %" }),
+      h("td", null, it.page ? cite(it.page, it.cy, "num") : h("span", { class: "pill p-na", text: it.cy == null ? "ve zprávě neuvedeno" : "bez strany" }))));
+  }
+  v.append(h("section", null, h("h2", { text: "Výkazy" }), h("p", { class: "note", text: `Hodnoty v ${A.unit || "jednotkách zprávy"}. ✓ znamená, že číslo bylo nalezeno na citované stránce.` }),
+    h("div", { class: "tblwrap" }, h("table", null, h("thead", null, h("tr", null, h("th", { text: "Položka" }), h("th", { class: "n", text: "Běžné období" }), h("th", { class: "n", text: "Minulé období" }), h("th", { class: "n", text: "Změna" }), h("th", { text: "Zdroj" }))), rows))));
+
+  const P = { ok: ["p-ok", "Sedí"], fail: ["p-bad", "Nesedí"], warn: ["p-warn", "Odchylka"], na: ["p-na", "Nelze ověřit"] };
+  const cr = h("tbody");
+  for (const x of A.checks || []) {
+    const [cls, lab] = P[x.status];
+    cr.append(h("tr", null, h("td", { text: x.label }), h("td", { class: "n", text: fmtNum(x.a) }), h("td", { class: "n", text: fmtNum(x.b) }),
+      h("td", { class: "n", text: x.a != null && x.b != null ? fmtNum(x.a - x.b) : "–" }), h("td", null, h("span", { class: "pill " + cls, text: lab }))));
+  }
+  const sec = h("section", null, h("h2", { text: "Kontroly součtů a vazeb (sum checks, cross checks)" }),
+    h("div", { class: "tblwrap" }, h("table", null, h("thead", null, h("tr", null, h("th", { text: "Kontrola" }), h("th", { class: "n", text: "Strana A" }), h("th", { class: "n", text: "Strana B" }), h("th", { class: "n", text: "Rozdíl" }), h("th", { text: "Výsledek" }))), cr)));
+  if (A.checksBefore) {
+    const failed = A.checksBefore.filter(x => x.status === "fail").map(x => x.label);
+    sec.append(h("p", { class: "note", text: `Kontrolní smyčka: první extrakce neprošla (${failed.join("; ")}). Extrakční agent stránky přečetl znovu a čísla opravil.` }));
+  }
+  if (A.note) sec.append(h("p", { class: "note", text: "Poznámka extrakčního agenta: " + A.note }));
+  v.append(sec);
+}
+
+function viewRatios(v) {
+  const peers = A.peers || [];
+  const median = arr => { const a = arr.filter(isNum).sort((x, y) => x - y); if (!a.length) return null; const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const head = h("tr", null, h("th", { text: "Ukazatel" }), h("th", { class: "n", text: shortName(A.company) }), peers.map(pr => h("th", { class: "n", text: shortName(pr.name) })), peers.length ? h("th", { class: "n", text: "Medián peers" }) : null, h("th", { text: "Hodnocení" }));
+  const body = h("tbody");
+  let lastG = "";
+  for (const r of RATIOS) {
+    if (r.g !== lastG) { lastG = r.g; body.append(h("tr", { class: "grp" }, h("td", { colspan: String(3 + peers.length + (peers.length ? 1 : 0)), text: r.g }))); }
+    const val = A.ratios[r.k];
+    const all = [val, ...peers.map(pr => pr.ratios[r.k])].filter(isNum);
+    const maxAbs = Math.max(...all.map(Math.abs), 0) || 1;
+    const cell = x => h("td", { class: "n" }, h("div", { class: "barcell" }, h("span", { text: fmtVal(x, r.f) }), h("span", { class: "track" }, isNum(x) ? h("span", { class: "bar" + (x < 0 ? " neg" : ""), style: `width:${Math.round(Math.abs(x) / maxAbs * 70)}px` }) : null)));
+    const med = peers.length ? median(peers.map(pr => pr.ratios[r.k])) : null;
+    let verdict;
+    if (isNum(val) && isNum(med)) {
+      const better = r.better === "high" ? val >= med : val <= med;
+      verdict = h("span", { class: "pill " + (better ? "p-ok" : "p-warn"), text: better ? "lepší než peers" : "horší než peers" });
+    } else {
+      const fl = ratioFlag(r, val);
+      verdict = h("span", { class: "pill " + ({ good: "p-ok", warn: "p-warn", bad: "p-bad", na: "p-na" })[fl], text: ({ good: "v pořádku", warn: "pozor", bad: "slabé", na: "nelze spočítat" })[fl] });
+    }
+    body.append(h("tr", null, h("td", null, r.l, h("div", { class: "formula", text: r.fx })), cell(val), peers.map(pr => cell(pr.ratios[r.k])), peers.length ? h("td", { class: "n", text: fmtVal(med, r.f) }) : null, h("td", null, verdict)));
+  }
+  v.append(h("section", null, h("h2", { text: "Finanční ukazatele" }),
+    h("p", { class: "note", text: "Všechny ukazatele počítá kód z vytěžených výkazů, ne jazykový model. Vzorec je pod názvem ukazatele. Peníze jsou v " + (A.unit || "jednotkách zprávy") + "." }),
+    peers.length ? null : h("p", { class: "note", text: "Bez peer group: hodnocení vychází z obecných prahů. Pro srovnání nahrajte vlevo 2–3 zprávy konkurentů." }),
+    h("div", { class: "tblwrap" }, h("table", null, h("thead", null, head), body))));
+}
+const shortName = s => { s = str(s).replace(/\s*\(.*?\)\s*/g, " ").trim(); return s.length > 22 ? s.slice(0, 21) + "…" : s; };
+
+function viewText(v) {
+  const T = A.text;
+  if (!T) { v.append(h("p", { class: "empty", text: "Textový agent zatím neběžel." })); return; }
+  const E = T.esg || {};
+  v.append(h("section", null, h("h2", { text: "ESG a udržitelnost" }),
+    h("p", null, h("span", { class: "pill " + (E.mentioned ? "p-ok" : "p-warn"), text: E.mentioned ? "Zpráva se udržitelnosti věnuje" : "Udržitelnost ve zprávě chybí" })),
+    E.summary ? h("p", { text: str(E.summary), style: "max-width:70ch;margin:0" }) : null,
+    E.claims && E.claims.length ? h("div", { class: "box" }, h("ul", null, E.claims.map(x => claimLi(x)))) : null));
+
+  const cats = {};
+  for (const r of T.risks || []) (cats[str(r.category) || "ostatní"] = cats[str(r.category) || "ostatní"] || []).push(r);
+  const rb = h("div", { class: "box" });
+  for (const [cat, arr] of Object.entries(cats)) rb.append(h("div", { class: "risk-cat", text: cat }), h("ul", null, arr.map(x => claimLi(x))));
+  if (!Object.keys(cats).length) rb.append(h("p", { class: "empty", text: "Ve zprávě neuvedeno." }));
+  v.append(h("section", null, h("h2", { text: "Rizika" }), rb));
+  v.append(h("section", null, h("h2", { text: "Budoucí vývoj podle managementu" }), h("div", { class: "box" }, (T.outlook || []).length ? h("ul", null, T.outlook.map(x => claimLi(x))) : h("p", { class: "empty", text: "Ve zprávě neuvedeno." }))));
+
+  const sev = { ok: ["p-ok", "sedí"], pozor: ["p-warn", "pozor"], rozpor: ["p-bad", "rozpor"] };
+  const body = h("tbody");
+  for (const w of T.words_vs_numbers || []) {
+    const [cls, lab] = sev[w.severity] || sev.pozor;
+    body.append(h("tr", null, h("td", null, "„" + str(w.claim) + "“", cite(w.page, w.quote)), h("td", { text: str(w.reality) }), h("td", null, h("span", { class: "pill " + cls, text: lab }))));
+  }
+  v.append(h("section", null, h("h2", { text: "Slova vs čísla" }), h("p", { class: "note", text: "Co tvrdí management, porovnané s tím, co ukazují výkazy." }),
+    h("div", { class: "tblwrap" }, h("table", null, h("thead", null, h("tr", null, h("th", { text: "Tvrzení managementu" }), h("th", { text: "Co ukazují čísla" }), h("th", { text: "Hodnocení" }))), body))));
+}
+
+/* ---------- chat ---------- */
+let chatBusy = false, chatCtl = null;
+function richText(text) {
+  const frag = document.createDocumentFragment();
+  const lines = String(text).replace(/\*\*/g, "").split(/\n/);
+  let ul = null;
+  const inline = (el, s) => {
+    const parts = s.split(/\((?:s\.|str\.|strana)\s*(\d+)\)/g);
+    parts.forEach((part, i) => { if (i % 2) el.append(cite(Number(part)) || ""); else el.append(part); });
+  };
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (!t) { ul = null; continue; }
+    if (/^[-•*]\s+/.test(t)) { if (!ul) { ul = h("ul"); frag.append(ul); } const li = h("li"); inline(li, t.replace(/^[-•*]\s+/, "")); ul.append(li); }
+    else { ul = null; const pEl = h("p"); inline(pEl, t.replace(/^#+\s*/, "")); frag.append(pEl); }
+  }
+  return frag;
+}
+function viewChat(v) {
+  A.chat = A.chat || [];
+  const msgs = h("div", { class: "msgs", id: "msgs" });
+  if (!A.chat.length) msgs.append(h("p", { class: "empty", text: "Zeptejte se na cokoli ze zprávy. Agent hledá ve stránkách a u odpovědi uvádí čísla stran." }));
+  for (const m of A.chat) msgs.append(m.role === "user" ? h("div", { class: "m u", text: m.content }) : h("div", { class: "m a" }, richText(m.content)));
+  const ta = h("textarea", { id: "chatInput", rows: "2", placeholder: "Např. Proč klesl provozní cash flow?" });
+  ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(ta.value); } });
+  const send = h("button", { class: "btn primary", type: "button", id: "chatSend", onclick: () => sendChat(ta.value) }, "Zeptat se");
+  const sugs = h("div", { class: "sugs" }, ["Proč se změnil provozní cash flow?", "Kdo je auditor a jaký je výrok?", "Jak je firma zadlužená a kdy splácí úvěry?", "Jaké cíle si firma dává na příští rok?"].map(q => h("button", { class: "sug", type: "button", onclick: () => sendChat(q) }, q)));
+  v.append(h("div", { class: "chat" }, msgs, sugs, h("div", { class: "composer" }, ta, send), h("div", { class: "msg-err", id: "chatErr", hidden: true })));
+}
+async function sendChat(q) {
+  q = String(q || "").trim();
+  if (!q || chatBusy) return;
+  chatBusy = true;
+  A.chat = A.chat || [];
+  A.chat.push({ role: "user", content: q });
+  render();
+  const msgs = $("#msgs"); const bubble = h("div", { class: "m a", text: "Přemýšlím…" }); msgs.append(bubble);
+  $("#chatSend").disabled = true;
+  const rules = `You answer an investor's questions about the annual report of ${A.company} (${A.year}). Answer in Czech, concisely (max ~150 words). Use search_report and read_page to find evidence in the report. Cite every factual claim as (s. N) where N is the PDF page. If the report does not contain the answer, say "Ve zprávě neuvedeno." Do not calculate new numbers yourself; computed ratios and extracted data are here:\n${JSON.stringify(digest(A))}`;
+  const turns = [{ role: "user", content: rules }, ...A.chat.slice(-10)];
+  chatCtl = new AbortController();
+  try {
+    await samplePromise;
+    if (!SAMPLE) throw { code: "unavailable" };
+    const res = await SAMPLE(turns, { signal: chatCtl.signal, tools: reportTools(() => A.pages || [], d => { bubble.textContent = "Agent " + d + "…"; }), onText: ({ text }) => { bubble.textContent = ""; bubble.append(richText(text)); } });
+    A.chat.push({ role: "assistant", content: res.text });
+    save();
+  } catch (e) {
+    A.chat.pop();
+    bubble.remove();
+    const err = $("#chatErr"); if (err) { err.hidden = false; err.textContent = errText(e); }
+  } finally {
+    chatBusy = false;
+    const s = $("#chatSend"); if (s) s.disabled = false;
+    if (tab === "chat" && !$("#chatErr")?.textContent) render();
+  }
+}
+
+/* ---------- memo download ---------- */
+function memoMarkdown() {
+  const J = A.judge || {}, L = [];
+  const pg = x => (x && Math.round(Number(x.page)) >= 1 ? ` (s. ${Math.round(Number(x.page))})` : "");
+  L.push(`# Investiční memorandum: ${A.company}`, "", `Výroční zpráva ${A.year} · ${A.scope || ""} · údaje v ${A.unit || ""}`, "", `**Verdikt: ${J.verdict || "–"}** (jistota: ${J.confidence || "–"})`, "", J.thesis || "", "");
+  L.push("## Klíčové ukazatele (počítá kód)", "");
+  for (const r of RATIOS) L.push(`- ${r.l}: ${fmtVal(A.ratios[r.k], r.f)}`);
+  const sec = (t, arr) => { L.push("", "## " + t, ""); for (const x of arr || []) L.push(`- ${typeof x === "string" ? x : str(x.text) + pg(x)}`); };
+  sec("Silné stránky", J.strengths); sec("Slabé stránky", J.weaknesses); sec("Příležitosti", J.opportunities); sec("Hrozby", J.threats);
+  L.push("", "## Bull", ""); for (const a of A.bull || []) L.push(`- **${str(a.title)}** ${str(a.text)}${pg(a)}`);
+  L.push("", "## Bear", ""); for (const a of A.bear || []) L.push(`- **${str(a.title)}** ${str(a.text)}${pg(a)}`);
+  L.push("", "## Rozhodnutí soudce", "", J.rationale || "");
+  sec("Otázky pro management", J.management_questions); sec("Co sledovat", J.monitor);
+  L.push("", "## Kontroly výkazů", ""); for (const x of A.checks || []) L.push(`- ${x.label}: ${({ ok: "sedí", fail: "nesedí", warn: "odchylka", na: "nelze ověřit" })[x.status]}`);
+  if (A.source === "demo") L.push("", "_Ukázka s fiktivní společností._");
+  return L.join("\n");
+}
+$("#btnMemo").onclick = async () => {
+  if (!A) return;
+  const md = memoMarkdown();
+  const name = "memorandum-" + str(A.company).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + ".md";
+  try {
+    if (!DOWNLOADS) throw 0;
+    await DOWNLOADS.save({ filename: name, data: md });
+  } catch (e) {
+    if (e && e.code === "declined") return;
+    try { await navigator.clipboard.writeText(md); $("#btnMemo").textContent = "Zkopírováno do schránky"; setTimeout(() => { $("#btnMemo").textContent = "Stáhnout memorandum"; }, 2500); } catch { }
+  }
+};
+
+/* ---------- inputs ---------- */
+function updateRunBtn() {
+  const b = $("#btnRun");
+  b.disabled = !mainFile || !!runCtl;
+  if (sampleReady && !SAMPLE) $("#aiNote").textContent = "AI analýza funguje jen při otevření stránky na claude.ai nebo v aplikaci Claude. Ukázku si můžete prohlédnout i tady.";
+}
+function setMain(f) { if (!f) return; mainFile = f; $("#mainName").textContent = f.name; updateRunBtn(); }
+function addPeers(fs) { for (const f of fs) if (peerFiles.length < 3 && /pdf$/i.test(f.name)) peerFiles.push(f); renderPeers(); }
+function renderPeers() {
+  const l = $("#peerList"); l.textContent = "";
+  peerFiles.forEach((f, i) => l.append(h("div", null, h("span", { text: f.name }), h("button", { class: "x", type: "button", "aria-label": "Odebrat " + f.name, onclick: () => { peerFiles.splice(i, 1); renderPeers(); } }, "×"))));
+}
+$("#fileMain").onchange = e => setMain(e.target.files[0]);
+$("#filePeers").onchange = e => { addPeers([...e.target.files]); e.target.value = ""; };
+for (const [id, fn] of [["#dropMain", fs => setMain(fs[0])], ["#dropPeers", fs => addPeers(fs)]]) {
+  const d = $(id);
+  d.addEventListener("dragover", e => { e.preventDefault(); d.classList.add("over"); });
+  d.addEventListener("dragleave", () => d.classList.remove("over"));
+  d.addEventListener("drop", e => { e.preventDefault(); d.classList.remove("over"); fn([...e.dataTransfer.files]); });
+}
+$("#btnDemo").onclick = () => { A = finalize(structuredClone(DEMO)); stepState = demoSteps(); renderSteps(); render(); };
+$("#btnStop").onclick = () => { if (runCtl) runCtl.abort(); };
+$("#btnRun").onclick = runAnalysis;
+
+/* ---------- orchestrator ---------- */
+async function runAnalysis() {
+  if (!mainFile || runCtl) return;
+  runCtl = new AbortController();
+  $("#btnStop").hidden = false; $("#runErr").hidden = true; updateRunBtn();
+  stepState = {}; renderSteps();
+  const t0 = Date.now();
+  let cur = "read";
+  try {
+    step("read", "run", "převádím strany na text…");
+    const { pages, ocrCount } = await readPdf(mainFile, d => step("read", "run", d));
+    if (pages.join("").length < 3000) throw { code: "no_text" };
+    step("read", "done", `${pages.length} stran přečteno` + (ocrCount ? `, ${ocrCount} ze skenu (OCR)` : ""));
+
+    cur = "extract";
+    step("extract", "run", "hledá výkazy…");
+    let ex = await extractAgent(pages, { onUse: d => step("extract", "run", d) });
+    const found = ITEM_KEYS.filter(k => ex.items[k].cy != null).length;
+    step("extract", "done", `${found} z ${ITEM_KEYS.length} položek vytěženo`);
+
+    cur = "check";
+    step("check", "run", "kontroluji součty…");
+    let checks = crossCheck(ex.items, ex.cf_starts_from), checksBefore = null, fixLoop = false;
+    let failed = checks.filter(x => x.status === "fail");
+    if (failed.length) {
+      step("check", "run", `${failed.length}× nesedí → extrakční agent čte stránky znovu`);
+      const ex2 = await extractAgent(pages, { previous: ex, failed, onUse: d => step("check", "run", "oprava: " + d) });
+      checksBefore = checks; ex = ex2; checks = crossCheck(ex.items, ex.cf_starts_from); fixLoop = true;
+      failed = checks.filter(x => x.status === "fail");
+    }
+    step("check", failed.length ? "warn" : "done", failed.length ? `${failed.length} kontrol stále nesedí (viz Výkazy)` : `${checks.filter(x => x.status === "ok").length} kontrol sedí` + (fixLoop ? " po opravě" : ""));
+
+    const R = { source: "live", fileName: mainFile.name, pages, ocrCount, ...ex, peers: [], checksBefore, fixLoop };
+    cur = "ratios";
+    finalize(R);
+    step("ratios", "done", `${RATIOS.filter(r => R.ratios[r.k] != null).length} ukazatelů spočítáno`);
+
+    cur = "text";
+    step("text", "run", "čte ESG, rizika a dopis managementu…");
+    step("peers", peerFiles.length ? "run" : "done", peerFiles.length ? `čte ${peerFiles.length} zprávy…` : "přeskočeno, žádní konkurenti");
+    const peerJob = (async () => {
+      const out = [];
+      for (const f of peerFiles) {
+        try {
+          const { pages: pp } = await readPdf(f, d => step("peers", "run", f.name.slice(0, 18) + ": " + d));
+          const pe = await extractAgent(pp, { light: true, onUse: d => step("peers", "run", f.name.slice(0, 18) + ": " + d) });
+          out.push({ name: pe.company, unit: pe.unit, items: pe.items });
+        } catch (e) { if (e && e.code === "cancelled") throw e; out.push({ name: f.name + " (nepodařilo se)", items: {} }); }
+      }
+      return out;
+    })();
+    const [text, peers] = await Promise.all([textAgent(R, d => step("text", "run", d)), peerJob]);
+    R.text = text; R.peers = peers; finalize(R);
+    step("text", "done", `${text.risks.length} rizik, ${text.words_vs_numbers.length} srovnání slova vs čísla`);
+    if (peerFiles.length) step("peers", "done", `${peers.length} konkurentů porovnáno`);
+
+    cur = "debate";
+    step("debate", "run", "dva agenti argumentují…");
+    const [bull, bear] = await Promise.all([debater(R, "bull"), debater(R, "bear")]);
+    R.bull = bull; R.bear = bear;
+    step("debate", "done", `${bull.length} pro, ${bear.length} proti`);
+
+    cur = "judge";
+    step("judge", "run", "váží argumenty…");
+    R.judge = await judgeAgent(R);
+    step("judge", "done", "verdikt: " + R.judge.verdict);
+
+    R.durationMs = Date.now() - t0; R.finishedAt = Date.now(); R.chat = [];
+    A = R; tab = "memo"; save(); render();
+  } catch (e) {
+    step(cur, "err", e && e.code === "cancelled" ? "zastaveno" : "selhalo");
+    const er = $("#runErr"); er.hidden = false; er.textContent = errText(e);
+  } finally {
+    runCtl = null; $("#btnStop").hidden = true; updateRunBtn();
+  }
+}
+
+/* ---------- demo (fictional) ---------- */
+function demoSteps() {
+  return { read: { s: "done", d: "48 stran přečteno (ukázka)" }, extract: { s: "done", d: "22 z 22 položek vytěženo" }, check: { s: "done", d: "6 kontrol sedí" }, ratios: { s: "done", d: "19 ukazatelů spočítáno" },
+    peers: { s: "done", d: "2 konkurenti porovnáni" }, text: { s: "done", d: "5 rizik, 3 srovnání slova vs čísla" }, debate: { s: "done", d: "4 pro, 4 proti" }, judge: { s: "done", d: "verdikt: Sledovat" } };
+}
+const DEMO = (() => {
+  const pages = Array.from({ length: 48 }, () => "");
+  pages[2] = "Úvodní slovo předsedy představenstva\nVážení akcionáři,\nrok 2025 byl pro Ukázkovou strojírnu rekordní. Tržby poprvé překonaly 4,8 mld. Kč a meziročně vzrostly o 12 %.\nPokračovali jsme v investicích do nové lakovny a do rozšíření kapacit v Polsku.\nNaše finanční pozice zůstává silná a stabilní, a proto navrhujeme výplatu dividendy ve stejné výši jako loni.\nDo roku 2026 vstupujeme s rekordní zakázkovou zásobou.";
+  pages[4] = "Základní údaje\nObchodní firma: Ukázková strojírna a.s. (fiktivní společnost)\nPředmět podnikání: výroba a montáž ocelových konstrukcí a strojních celků pro energetiku a dopravní infrastrukturu.\nVýroční zpráva byla schválena představenstvem dne 28. 4. 2026.";
+  pages[11] = "Obchodní model a trhy\nSpolečnost dodává zakázkově vyráběné ocelové konstrukce na klíč, od projekce po montáž. Zakázky jsou dlouhodobé, se zálohovým fakturováním podle milníků.\nTržby podle regionů: Česká republika 46 %, Německo 31 %, Polsko 15 %, ostatní EU 8 %.\nNejvětší zákazník tvoří 18 % tržeb.";
+  pages[21] = "Udržitelnost\nSpolečnost v roce 2025 snížila spotřebu zemního plynu o 9 % díky rekuperaci tepla v lakovně.\nEmise CO2 (Scope 1 a 2) činily 18 400 t.\nSpolečnost zatím nezveřejňuje emise Scope 3 a nemá stanovené cíle snižování emisí.\nPočet zaměstnanců: 1 240. Míra pracovních úrazů klesla o 15 %.";
+  pages[26] = "Rizika a budoucí vývoj\nHlavním rizikem je cyklická poptávka v energetice a dopravní infrastruktuře, která závisí na veřejných investicích.\nVýsledky ovlivňuje cena oceli; smlouvy jen částečně obsahují cenové doložky.\n62 % bankovních úvěrů má pohyblivou úrokovou sazbu.\nOd roku 2026 se na dovoz oceli vztahuje mechanismus CBAM, který může zvýšit náklady na materiál.\nRozšíření v Polsku nese riziko náběhu nové výroby.\nVýhled 2026: management očekává růst tržeb o 5–8 % a návrat provozního cash flow do kladných hodnot díky fakturaci velkých zakázek.";
+  pages[37] = "Zpráva nezávislého auditora\nVýrok: Podle našeho názoru účetní závěrka podává věrný a poctivý obraz aktiv a pasiv společnosti. Výrok bez výhrad.\nAuditor: Ukázkový audit s.r.o. (fiktivní)\nV Praze dne 24. 4. 2026";
+  pages[40] = "Rozvaha k 31. 12. 2025 (v tis. Kč)\nAKTIVA CELKEM 5 940 000 5 210 000\nStálá aktiva 3 470 000 3 100 000\nOběžná aktiva 2 410 000 2 050 000\nZásoby 1 020 000 790 000\nKrátkodobé pohledávky 940 000 810 000\nPeněžní prostředky 180 000 310 000\nČasové rozlišení aktiv 60 000 60 000";
+  pages[41] = "Rozvaha – pasiva (v tis. Kč)\nPASIVA CELKEM 5 940 000 5 210 000\nVlastní kapitál 2 380 000 2 230 000\nCizí zdroje 3 560 000 2 980 000\nDlouhodobé závazky 1 690 000 1 560 000\nKrátkodobé závazky 1 870 000 1 420 000\nBankovní úvěry a výpomoci 1 640 000 1 120 000";
+  pages[42] = "Výkaz zisku a ztráty za rok 2025 (v tis. Kč)\nTržby z prodeje výrobků a služeb 4 820 000 4 310 000\nVýkonová spotřeba 3 310 000 2 900 000\nOsobní náklady 910 000 850 000\nÚpravy hodnot v provozní oblasti (odpisy) 214 000 198 000\nProvozní výsledek hospodaření 386 000 402 000\nNákladové úroky 61 000 38 000\nVýsledek hospodaření před zdaněním 325 000 364 000\nDaň z příjmů 63 000 63 000\nVýsledek hospodaření za účetní období 262 000 301 000";
+  pages[44] = "Přehled o peněžních tocích (v tis. Kč)\nÚčetní výsledek za období 262 000 301 000\nOdpisy 214 000 198 000\nZměna stavu zásob (230 000) (40 000)\nZměna stavu pohledávek (130 000) (60 000)\nZměna stavu závazků (158 000) (43 000)\nČistý peněžní tok z provozní činnosti (42 000) 356 000\nVýdaje spojené s nabytím stálých aktiv (395 000) (280 000)\nČerpání úvěrů 520 000 0\nVyplacené dividendy (112 000) (112 000)\nPeněžní prostředky na konci období 180 000 310 000";
+  pages[45] = "Přehled o změnách vlastního kapitálu (v tis. Kč)\nStav k 1. 1. 2025 2 230 000\nVýsledek hospodaření za účetní období 262 000\nPodíly na zisku (dividendy) (112 000)\nStav k 31. 12. 2025 2 380 000";
+  const I = (cy, py, page) => ({ cy, py, page });
+  const items = {
+    revenue: I(4820000, 4310000, 43), ebit: I(386000, 402000, 43), da: I(214000, 198000, 43), interest: I(61000, 38000, 43), pbt: I(325000, 364000, 43), net_income: I(262000, 301000, 43),
+    total_assets: I(5940000, 5210000, 41), current_assets: I(2410000, 2050000, 41), inventory: I(1020000, 790000, 41), receivables: I(940000, 810000, 41), cash: I(180000, 310000, 41),
+    total_liab_eq: I(5940000, 5210000, 42), equity: I(2380000, 2230000, 42), liabilities: I(3560000, 2980000, 42), current_liabilities: I(1870000, 1420000, 42), debt: I(1640000, 1120000, 42),
+    cf_net_income: I(262000, 301000, 45), cfo: I(-42000, 356000, 45), capex: I(395000, 280000, 45), cash_end_cf: I(180000, 310000, 45), eq_net_income: I(262000, null, 46), dividends: I(112000, 112000, 45)
+  };
+  const P = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { cy: v[0], py: v[1] ?? null, page: null }]));
+  return {
+    source: "demo", company: "Ukázková strojírna a.s.", year: "2025", currency: "CZK", unit: "tis. Kč", scope: "individuální", cf_starts_from: "net", pages, items, durationMs: 214000,
+    basic: {
+      release_date: { value: "28. 4. 2026", page: 5, quote: "schválena představenstvem dne 28. 4. 2026" },
+      auditor: { value: "Ukázkový audit s.r.o. (fiktivní)", page: 38, quote: "Auditor: Ukázkový audit s.r.o." },
+      audit_opinion: { value: "Výrok bez výhrad", page: 38, quote: "Výrok bez výhrad" },
+      business_model: { value: "Zakázková výroba a montáž ocelových konstrukcí a strojních celků pro energetiku a dopravní infrastrukturu, dodávky na klíč se zálohovou fakturací podle milníků.", page: 12, quote: "dodává zakázkově vyráběné ocelové konstrukce na klíč" },
+      markets: { value: "Česko 46 %, Německo 31 %, Polsko 15 %, ostatní EU 8 %", page: 12, quote: "Česká republika 46 %, Německo 31 %, Polsko 15 %" }
+    },
+    peers: [
+      { name: "Moravské konstrukce a.s. (fiktivní)", items: P({ revenue: [3900000, 3650000], ebit: [351000], da: [160000], interest: [22000], net_income: [248000], total_assets: [4300000, 4100000], current_assets: [1900000], inventory: [610000], receivables: [720000], cash: [420000], equity: [2150000, 2020000], current_liabilities: [1150000], debt: [780000], cfo: [301000], capex: [190000] }) },
+      { name: "Slezská ocel a.s. (fiktivní)", items: P({ revenue: [6100000, 5900000], ebit: [427000], da: [290000], interest: [70000], net_income: [285000], total_assets: [7200000, 6900000], current_assets: [2900000], inventory: [1100000], receivables: [1200000], cash: [350000], equity: [2600000, 2500000], current_liabilities: [2300000], debt: [2100000], cfo: [388000], capex: [300000] }) }
+    ],
+    text: {
+      esg: { mentioned: true, summary: "Zpráva má krátkou kapitolu o udržitelnosti s konkrétními čísly za energie a emise Scope 1 a 2. Chybí Scope 3 a jakékoli cíle snižování emisí, což bude s CBAM a požadavky odběratelů slabé místo.",
+        claims: [{ text: "Spotřeba zemního plynu klesla o 9 % díky rekuperaci tepla.", page: 22, quote: "snížila spotřebu zemního plynu o 9 %" }, { text: "Emise Scope 1 a 2 činily 18 400 t CO2.", page: 22, quote: "Emise CO2 (Scope 1 a 2) činily 18 400 t" }, { text: "Firma nezveřejňuje Scope 3 a nemá cíle snižování emisí.", page: 22, quote: "nemá stanovené cíle snižování emisí" }] },
+      risks: [
+        { category: "tržní", text: "Cyklická poptávka v energetice a infrastruktuře závislá na veřejných investicích.", page: 27, quote: "Hlavním rizikem je cyklická poptávka v energetice" },
+        { category: "tržní", text: "Cena oceli; smlouvy ji jen částečně přenášejí na zákazníky.", page: 27, quote: "smlouvy jen částečně obsahují cenové doložky" },
+        { category: "finanční", text: "62 % úvěrů má pohyblivou sazbu, nákladové úroky už vzrostly o 61 %.", page: 27, quote: "62 % bankovních úvěrů má pohyblivou úrokovou sazbu" },
+        { category: "regulatorní", text: "CBAM může od roku 2026 zdražit dovážený materiál.", page: 27, quote: "mechanismus CBAM, který může zvýšit náklady na materiál" },
+        { category: "provozní", text: "Riziko náběhu nové výroby v Polsku.", page: 27, quote: "Rozšíření v Polsku nese riziko náběhu nové výroby" }
+      ],
+      outlook: [{ text: "Management čeká růst tržeb o 5–8 % v roce 2026.", page: 27, quote: "očekává růst tržeb o 5–8 %" }, { text: "Provozní cash flow se má vrátit do kladných hodnot díky fakturaci velkých zakázek.", page: 27, quote: "návrat provozního cash flow do kladných hodnot" }],
+      words_vs_numbers: [
+        { claim: "rok 2025 byl pro Ukázkovou strojírnu rekordní", page: 3, quote: "rok 2025 byl pro Ukázkovou strojírnu rekordní", reality: "Tržby ano (+11,8 %), ale EBIT klesl o 4 %, čistý zisk o 13 % a provozní cash flow je záporné (−42 mil. Kč).", severity: "rozpor" },
+        { claim: "finanční pozice zůstává silná a stabilní", page: 3, quote: "Naše finanční pozice zůstává silná a stabilní", reality: "Dluh vzrostl o 46 % na 1,64 mld. Kč, hotovost klesla na 180 mil. Kč, pohotová likvidita 0,74×.", severity: "rozpor" },
+        { claim: "Tržby poprvé překonaly 4,8 mld. Kč", page: 3, quote: "Tržby poprvé překonaly 4,8 mld. Kč", reality: "Sedí s výsledovkou: 4 820 000 tis. Kč.", severity: "ok" }
+      ]
+    },
+    bull: [
+      { title: "Rychlý růst tržeb", text: "Tržby +11,8 % na 4,82 mld. Kč a rekordní zakázková zásoba dávají viditelnost na rok 2026.", page: 3 },
+      { title: "Diverzifikace trhů", text: "Přes polovinu tržeb jde do zahraničí (Německo 31 %, Polsko 15 %).", page: 12 },
+      { title: "Únosná zadluženost", text: "Čistý dluh / EBITDA 2,4× a úrokové krytí 6,3× jsou stále v bezpečném pásmu.", page: null },
+      { title: "Investice do kapacit", text: "CAPEX 395 mil. Kč do lakovny a Polska může zvednout marže, až se výroba rozjede.", page: 45 }
+    ],
+    bear: [
+      { title: "Zisk se nemění v hotovost", text: "Provozní cash flow −42 mil. Kč při čistém zisku 262 mil. Kč; zásoby narostly o 230 mil. Kč.", page: 45 },
+      { title: "Dividenda z dluhu", text: "Firma vyplatila 112 mil. Kč dividend a zároveň načerpala 520 mil. Kč úvěrů.", page: 45 },
+      { title: "Klesající marže", text: "EBIT marže spadla z 9,3 % na 8,0 % a úroky rostou rychleji než zisk.", page: 43 },
+      { title: "Slabá likvidita", text: "Pohotová likvidita 0,74× a hotovost jen 180 mil. Kč proti 1,87 mld. Kč krátkodobých závazků.", page: 41 }
+    ],
+    judge: {
+      verdict: "Sledovat", confidence: "střední",
+      thesis: "Ukázková strojírna rychle roste a má plnou knihu zakázek, ale růst zatím financuje dluhem a zisk se nepromítá do hotovosti. Firma stojí za další sledování, investovat dává smysl až po potvrzení obratu provozního cash flow.",
+      rationale: "Bull správně ukazuje na růst tržeb, diverzifikaci a zatím únosné zadlužení. Bear ale přináší silnější důkazy: záporné provozní cash flow, pokles marží a dividendu financovanou úvěrem jsou přímo ve výkazech, kdežto argumenty pro investici stojí hlavně na očekávání managementu. Proti peers má firma nejslabší likviditu a nejnižší přeměnu zisku na hotovost. Verdikt Sledovat, s rozhodnutím po pololetních výsledcích 2026.",
+      strengths: [{ text: "Růst tržeb +11,8 %, rychlejší než u obou konkurentů.", page: 43 }, { text: "Výrok auditora bez výhrad.", page: 38 }, { text: "Polovina tržeb ze zahraničí.", page: 12 }],
+      weaknesses: [{ text: "Záporné provozní cash flow (−42 mil. Kč).", page: 45 }, { text: "Pokles EBIT marže na 8,0 %.", page: 43 }, { text: "Pohotová likvidita 0,74×.", page: 41 }],
+      opportunities: [{ text: "Fakturace velkých zakázek v roce 2026 může uvolnit pracovní kapitál.", page: 27 }, { text: "Nová kapacita v Polsku.", page: 27 }],
+      threats: [{ text: "Pohyblivé sazby u 62 % úvěrů.", page: 27 }, { text: "CBAM a cena oceli.", page: 27 }, { text: "Závislost na veřejných investicích.", page: 27 }],
+      management_questions: ["Kdy a v jaké výši očekáváte uvolnění zásob a pohledávek u velkých zakázek?", "Proč vyplácíte dividendu při záporném provozním cash flow a růstu úvěrů?", "Jaká část zakázkové zásoby má cenové doložky na ocel?", "Plánujete zajistit úrokové riziko u úvěrů s pohyblivou sazbou?"],
+      monitor: ["Provozní cash flow v pololetí 2026", "Vývoj zásob a pohledávek", "EBIT marže po náběhu Polska", "Výše a struktura dluhu"]
+    },
+    chat: []
+  };
+})();
+
+/* ---------- boot ---------- */
+try { const t = localStorage.getItem("vz-agent-tab"); if (t && TABS.some(x => x[0] === t)) tab = t; } catch { }
+const saved = loadSaved();
+if (saved) { A = saved; stepState = {}; } else { A = finalize(structuredClone(DEMO)); stepState = demoSteps(); }
+renderSteps(); render(); updateRunBtn();
+</script>
