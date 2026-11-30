@@ -362,7 +362,7 @@ function errText(e) {
   return ({
     no_text: "PDF je sken a v tomto zobrazení nejde poslat obrázky stran Claudovi. Otevřete stránku na claude.ai, nebo nahrajte PDF, ve kterém jde označit text.",
     pdf: "PDF se nepodařilo přečíst. Zkontrolujte, že soubor není poškozený nebo zaheslovaný.",
-    unavailable: "AI analýza funguje jen při otevření stránky na claude.ai nebo v aplikaci Claude.",
+    unavailable: noAiText(),
     not_granted: "Analýza potřebuje povolení použít Claude. Bez povolení jsou AI funkce v tomto zobrazení vypnuté.",
     sampling_disabled: "Claude není pro tento účet dostupný.",
     rate_limited: "Příliš mnoho požadavků nebo vyčerpaný limit. Zkuste to za chvíli.",
@@ -914,7 +914,14 @@ $("#btnMemo").onclick = async () => {
 function updateRunBtn() {
   const b = $("#btnRun");
   b.disabled = !mainFile || !!runCtl;
-  if (sampleReady && !SAMPLE) $("#aiNote").textContent = "AI analýza funguje jen při otevření stránky na claude.ai nebo v aplikaci Claude. Ukázku si můžete prohlédnout i tady.";
+  if (sampleReady && !SAMPLE) { const n = $("#aiNote"); n.textContent = noAiText(); n.style.color = "var(--warn)"; }
+}
+const ARTIFACT_URL = "https://claude.ai/artifact/KALaHBm4k9D9NFtHHReMbR";
+function noAiText() {
+  // No window.claude at all: opened outside a Claude viewer (e.g. GitHub Pages). Otherwise the viewer is most likely signed out.
+  return window.claude
+    ? "AI analýza teď není dostupná. Přihlaste se na claude.ai (stačí bezplatný účet) a otevřete tento odkaz znovu ve stejném prohlížeči: " + ARTIFACT_URL
+    : "Tohle je jen náhled bez AI. Pro analýzu se přihlaste na claude.ai a otevřete: " + ARTIFACT_URL;
 }
 function setMain(f) { if (!f) return; mainFile = f; $("#mainName").textContent = f.name; updateRunBtn(); }
 function addPeers(fs) { for (const f of fs) if (peerFiles.length < 3 && /pdf$/i.test(f.name)) peerFiles.push(f); renderPeers(); }
