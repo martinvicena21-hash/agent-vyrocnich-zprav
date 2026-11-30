@@ -13,7 +13,21 @@ Celá aplikace je jeden soubor: [`agent-vyrocnich-zprav.html`](agent-vyrocnich-z
 
 AI funguje jen uvnitř Claude, protože stránka volá Claude přes `window.claude` (schopnost `sample`). Na GitHub Pages proto tlačítko *Spustit analýzu* jen ukáže hlášku.
 
+## Jak to vyzkoušet (pro vyučujícího a tým)
+
+Potřebujete jen účet na [claude.ai](https://claude.ai) (stačí i bezplatný) a PDF výroční zprávy.
+
+1. Otevřete odkaz na artifact výše a přihlaste se do Claude.
+2. Hned se zobrazí ukázka s fiktivní firmou, takže je vidět, co nástroj vyrábí.
+3. Vlevo nahrajte PDF výroční zprávy (funguje i naskenované PDF) a klikněte na **Spustit analýzu**.
+4. Povolte stránce použít Claude (a u skenu posílat obrázky stran). Analýza běží na vašem účtu a trvá několik minut, u skenu déle.
+5. Výsledek: záložky Memorandum, Výkazy a kontroly, Ukazatele a peers, ESG a rizika, Chat. Odkazy „s. N“ otevřou citovanou stránku, ✓ znamená, že kód citaci na stránce našel.
+
+Výsledky se ukládají jen ve vašem prohlížeči. Memorandum jde stáhnout tlačítkem **Stáhnout memorandum**.
+
 ## Jak spolupracujeme
+
+Pro úpravy kódu potřebujete bezplatný účet na [github.com](https://github.com/signup) a pozvánku do repozitáře od vlastníka.
 
 1. Upravte `agent-vyrocnich-zprav.html` (ideálně ve vlastní větvi a přes pull request).
 2. Po pushi do `main` se za ~1 minutu aktualizuje live náhled na GitHub Pages.
