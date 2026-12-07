@@ -19,7 +19,7 @@ Potřebujete jen účet na [claude.ai](https://claude.ai) (stačí i bezplatný)
 
 1. Otevřete odkaz na artifact výše a přihlaste se do Claude.
 2. Hned se zobrazí ukázka s fiktivní firmou, takže je vidět, co nástroj vyrábí.
-3. Vlevo nahrajte PDF výroční zprávy (funguje i naskenované PDF) a klikněte na **Spustit analýzu**.
+3. Vlevo nahrajte výroční zprávu v PDF (i naskenovanou) nebo XHTML (i ESEF) a klikněte na **Spustit analýzu**.
 4. Povolte stránce použít Claude (a u skenu posílat obrázky stran). Analýza běží na vašem účtu a trvá několik minut, u skenu déle.
 5. Výsledek: záložky Memorandum, Výkazy a kontroly, Ukazatele a peers, ESG a rizika, Chat. Odkazy „s. N“ otevřou citovanou stránku, ✓ znamená, že kód citaci na stránce našel.
 
@@ -40,13 +40,13 @@ Artifact nejde upravovat z účtu v jiné organizaci Claude, proto je zdrojem pr
 
 | Agent | Co dělá | V kódu |
 |---|---|---|
-| Čtení PDF | převod stran na text, u skenů OCR přes Claude (obrázky stran) | `readPdf`, `ocrPages` |
+| Čtení dokumentu | PDF (u skenů OCR přes Claude) nebo XHTML včetně ESEF / iXBRL, z něhož bere i označená XBRL čísla | `readPdf`, `ocrPages`, `readXhtml` |
 | Extrakční agent | výkazy + základní info, nástroje `search_report`, `read_page` | `extractAgent` |
 | Kontrolní smyčka | aktiva = pasiva, zisk ve VZZ = CF = změny VK…; když nesedí, extrakce znovu | `crossCheck` |
 | Finanční agent | ukazatele počítá **kód, ne LLM** | `RATIOS`, `computeRatios` |
 | Peer agent | extrakce zpráv konkurentů a srovnání s mediánem | `peerJob` v `runAnalysis` |
 | Textový agent | ESG, rizika, výhled, slova vs čísla | `textAgent` |
-| Bull / Bear / Soudce | argumenty pro a proti, verdikt | `debater`, `judgeAgent` |
+| Bull / Bear / Doporučení | argumenty pro a proti, skóre −100…+100 na budíku (Silný prodej … Silný nákup) a verdikt Atraktivní / Sledovat / Vysoké riziko | `debater`, `judgeAgent`, `recOf`, `gauge` |
 | Chat | dotazy ke zprávě s citacemi stran | `sendChat` |
 
 Ověřování citací (metrika *podložení*): kód hledá citovaný text nebo číslo na uvedené stránce (`verifyQuote`, `verifyNumber`) a ukáže ✓ nebo ?.
