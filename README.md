@@ -15,7 +15,7 @@ AI funguje jen uvnitř Claude, protože stránka volá Claude přes `window.clau
 
 ## Jak to vyzkoušet (pro vyučujícího a tým)
 
-Potřebujete jen účet na [claude.ai](https://claude.ai) (stačí i bezplatný) a PDF výroční zprávy.
+Potřebujete jen účet na [claude.ai](https://claude.ai) (stačí i bezplatný) a výroční zprávu v PDF nebo XHTML.
 
 1. Otevřete odkaz na artifact výše a přihlaste se do Claude.
 2. Hned se zobrazí ukázka s fiktivní firmou, takže je vidět, co nástroj vyrábí.

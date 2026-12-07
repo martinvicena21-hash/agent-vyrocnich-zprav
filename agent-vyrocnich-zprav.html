@@ -1,3 +1,8 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Agent výročních zpráv</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +32,10 @@
   --g-sell:#FB923C; --g-mid:#FACC15; --g-buy:#4ADE80; --g-track:#222C42;
   color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important} /* claude.ai adds this; GitHub Pages does not */
+.note{overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
 button,input,textarea{font:inherit;color:inherit}
@@ -156,6 +164,8 @@ mark{background:var(--mark);color:inherit;padding:0 1px;border-radius:2px}
 .prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
 </style>
 
+</head>
+<body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 
@@ -1215,3 +1225,5 @@ const saved = loadSaved();
 if (saved) { A = saved; stepState = {}; } else { A = finalize(structuredClone(DEMO)); stepState = demoSteps(); }
 renderSteps(); render(); updateRunBtn();
 </script>
+</body>
+</html>
